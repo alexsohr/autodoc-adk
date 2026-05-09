@@ -47,7 +47,7 @@ Feature: Admin — Usage & Costs / MCP Servers
   # @known-gap: 00-index.md § Known Gaps — "MCP integration URLs — Hardcoded
   # to http://localhost:8080/mcp" (00-index.md:145). The Agent Integration
   # Guide tabs surface this hardcoded URL until config-driven URLs land.
-  @todo @admin @known-gap
+  @admin @known-gap
   Scenario: PTS-3.4 — MCP Servers page loads
     When I open the MCP Servers page
     Then the MCP Servers heading is visible

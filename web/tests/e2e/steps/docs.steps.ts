@@ -3,7 +3,15 @@ import { Given, Then, When } from './bdd';
 import { WorkspacePage } from '../pages/WorkspacePage';
 import { SearchTab } from '../pages/SearchTab';
 import { DocsTab } from '../pages/DocsTab';
-import { stubSearch503 } from '../support/api-stubs';
+import {
+  stubSearch503,
+  stubDocsContent,
+  stubQualityData,
+  STUB_DOCS_FIRST_PAGE_KEY,
+  STUB_DOCS_OTHER_PAGE_KEY,
+  STUB_DOCS_OTHER_PAGE_TITLE,
+} from '../support/api-stubs';
+import { resolveSeedRepo } from '../support/seed-data';
 
 type TabName = 'Overview' | 'Docs' | 'Search' | 'Chat' | 'Jobs' | 'Quality' | 'Settings';
 type SearchMode = 'Hybrid' | 'Semantic' | 'Full Text';
@@ -18,14 +26,42 @@ Given('the search documents endpoint returns 503', async ({ page }) => {
 
 // Distinct phrasing from workspace.steps.ts's placeholder
 // `When I click the workspace {string} tab` (which is a no-op for PTS-2.2).
-// We need an actually-implemented action so PTS-2.4 can navigate to /search.
+// We need an actually-implemented action so PTS-2.4 / PTS-2.3 can navigate to
+// /search or /docs. For Docs specifically we also install fixture stubs for
+// the three documentation endpoints (scopes, wiki, pages) — the deterministic
+// seed inserts no wiki rows, so without stubs the Docs tab would render the
+// "no scopes" empty state. The stubs are scoped to /documents/* routes, so
+// they have no effect on Search / Jobs / Quality / Settings.
 When(
   'I open the workspace {string} tab',
   async ({ page }, name: string) => {
+    if (name === 'Docs') {
+      // The page is already on /repos/{id} thanks to the prior Given; pull
+      // the id back out of the URL to scope stubs to that repo only.
+      const repoId = extractRepoIdFromUrl(page.url());
+      await stubDocsContent(page, repoId);
+    } else if (name === 'Quality') {
+      // PTS-2.6: the deterministic seed has no wiki/quality rows so the
+      // /repositories/{id}/quality endpoint returns nulls + an empty page
+      // list, which collapses the agent score cards to "—" and hides the
+      // Page Quality table. Install a fixture stub so cards/table render.
+      const repoId = extractRepoIdFromUrl(page.url());
+      await stubQualityData(page, repoId);
+    }
     const ws = new WorkspacePage(page);
     await ws.tab(name as TabName).click();
   },
 );
+
+function extractRepoIdFromUrl(url: string): string {
+  const match = url.match(/\/repos\/([^/?#]+)/);
+  if (!match) {
+    throw new Error(
+      `Expected URL to contain /repos/{id} before opening Docs tab; got: ${url}`,
+    );
+  }
+  return match[1]!;
+}
 
 Then(
   'the search input is visible with placeholder {string}',
@@ -80,100 +116,113 @@ Then(
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PTS-2.3 — Placeholder steps (Docs tab with real content)
+// PTS-2.3 — Docs tab with real content
 //
-// PTS-2.3 is tagged @todo and skipped at runtime by support/hooks.ts.
-// playwright-bdd codegen requires every step in every scenario to have a
-// definition, even when the scenario will be skipped — so each placeholder
-// below resolves immediately. They will be replaced with real implementations
-// in the per-scenario PR that removes the @todo tag.
-// See features/README.md § Authoring a new feature.
-//
-// When implementing, point assertions at DocsTab PO locators (scopeSelector,
-// docTree, qualityPill, mermaid, prevButton, nextButton). The "treeItem"
-// factory currently uses getByRole('treeitem'), which the source does not
-// emit — adding `data-testid="docs-tree-item-${page_key}"` to the page Link
-// in web/src/pages/tabs/DocsTab.tsx (around line 230) and updating the PO is
-// the recommended path; document the slug naming when you do.
+// The deterministic seed has no wiki rows, so the `I open the workspace
+// "Docs" tab` step (above) installs fixture stubs for the three docs
+// endpoints before clicking the tab. Steps below assert against that fixture.
+// See support/api-stubs.ts § stubDocsContent for the seeded content.
 // ─────────────────────────────────────────────────────────────────────────────
 
 Then(
   'the docs scope selector shows at least one scope with its page count',
-  async () => {
-    // @todo: implement when PTS-2.3 is wired up — assert DocsTab.scopeSelector
-    //        is visible and contains a "(N pages)" suffix.
-    await Promise.resolve();
+  async ({ page }) => {
+    const docs = new DocsTab(page);
+    await expect(docs.scopeSelector).toBeVisible();
+    // Selected option text matches the source format: "{title} ({N} pages)".
+    await expect(docs.scopeSelector).toContainText(/\(\s*\d+\s+pages?\s*\)/);
   },
 );
 
 Then(
   'the doc tree renders hierarchical sections with folder and page nodes',
-  async () => {
-    // @todo: implement when PTS-2.3 is wired up — assert DocsTab.docTree shows
-    //        nested folder/page nodes (multi-section structure).
-    await Promise.resolve();
+  async ({ page }) => {
+    const docs = new DocsTab(page);
+    await expect(docs.docTree).toBeVisible();
+    // The fixture has 3 sections, each with at least one page link.
+    expect(await docs.treeFolderButtons.count()).toBeGreaterThanOrEqual(2);
+    expect(await docs.treePageLinks.count()).toBeGreaterThanOrEqual(2);
   },
 );
 
 Then(
   'the doc viewer auto-navigates to the first page in the tree',
-  async () => {
-    // @todo: implement when PTS-2.3 is wired up — assert URL contains
-    //        `/docs/<first-page-slug>` shortly after Docs tab loads.
-    await Promise.resolve();
+  async ({ page }) => {
+    const docs = new DocsTab(page);
+    await docs.waitForPageInUrl(STUB_DOCS_FIRST_PAGE_KEY);
   },
 );
 
-Then('the doc viewer breadcrumb path is visible', async () => {
-  // @todo: implement when PTS-2.3 is wired up
-  await Promise.resolve();
+Then('the doc viewer breadcrumb path is visible', async ({ page }) => {
+  const docs = new DocsTab(page);
+  await expect(docs.viewerBreadcrumb).toBeVisible();
 });
 
-Then('the doc viewer quality score pill is visible', async () => {
-  // @todo: implement when PTS-2.3 is wired up — DocsTab.qualityPill
-  await Promise.resolve();
+Then('the doc viewer quality score pill is visible', async ({ page }) => {
+  const docs = new DocsTab(page);
+  await expect(docs.qualityPill).toBeVisible();
 });
 
-Then('the doc viewer importance badge is visible', async () => {
-  // @todo: implement when PTS-2.3 is wired up
-  await Promise.resolve();
+Then('the doc viewer importance badge is visible', async ({ page }) => {
+  const docs = new DocsTab(page);
+  await expect(docs.importanceBadge).toBeVisible();
 });
 
 Then(
   'the page viewer renders headings, paragraphs, lists, tables, and code blocks',
-  async () => {
-    // @todo: implement when PTS-2.3 is wired up — combined GFM markdown
-    //        smoke check; split into individual Then steps if any sub-element
-    //        starts being asserted on independently.
-    await Promise.resolve();
+  async ({ page }) => {
+    const docs = new DocsTab(page);
+    await expect(docs.prose).toBeVisible();
+    expect(await docs.proseHeading.count()).toBeGreaterThan(0);
+    expect(await docs.proseParagraph.count()).toBeGreaterThan(0);
+    expect(await docs.proseList.count()).toBeGreaterThan(0);
+    expect(await docs.proseTable.count()).toBeGreaterThan(0);
+    expect(await docs.proseCode.count()).toBeGreaterThan(0);
   },
 );
 
-Then('the doc viewer renders Mermaid diagrams', async () => {
-  // @todo: implement when PTS-2.3 is wired up — DocsTab.mermaid
-  await Promise.resolve();
+Then('the doc viewer renders Mermaid diagrams', async ({ page }) => {
+  const docs = new DocsTab(page);
+  await expect(docs.mermaid).toBeVisible();
 });
 
-Then('the doc viewer shows source file links', async () => {
-  // @todo: implement when PTS-2.3 is wired up
-  await Promise.resolve();
+Then('the doc viewer shows source file links', async ({ page }) => {
+  // Implementation note: the metadata bar shows a span "{N} source file(s)"
+  // (DocsTab.tsx:855-868), with the file list exposed via the `title`
+  // attribute rather than as <a> links. The PTS spec wording "source file
+  // links" describes the documented behaviour; we assert on the visible
+  // span. If the implementation later switches to real anchors we can
+  // tighten this to `getByRole('link')`.
+  const docs = new DocsTab(page);
+  await expect(docs.sourceFilesIndicator).toBeVisible();
 });
 
 Then(
   'the doc viewer prev and next navigation buttons are present',
-  async () => {
-    // @todo: implement when PTS-2.3 is wired up — DocsTab.prevButton / nextButton
-    await Promise.resolve();
+  async ({ page }) => {
+    // The first page has no previous, so only the Next button is required to
+    // be present at this point. Assert nextButton is visible; prev may or
+    // may not be present depending on cursor position.
+    const docs = new DocsTab(page);
+    await expect(docs.nextButton).toBeVisible();
   },
 );
 
-When('I click a different page in the doc tree', async () => {
-  // @todo: implement when PTS-2.3 is wired up — needs the docs-tree-item
-  //        testid hook described above (or a stable role-based locator).
-  await Promise.resolve();
+When('I click a different page in the doc tree', async ({ page }) => {
+  const docs = new DocsTab(page);
+  await docs.treePageLink(STUB_DOCS_OTHER_PAGE_TITLE).click();
 });
 
-Then('the doc viewer updates to show that page', async () => {
-  // @todo: implement when PTS-2.3 is wired up
-  await Promise.resolve();
+Then('the doc viewer updates to show that page', async ({ page }) => {
+  const docs = new DocsTab(page);
+  await docs.waitForPageInUrl(STUB_DOCS_OTHER_PAGE_KEY);
+  // Heading h2 in the page-content card mirrors the page title (DocsTab.tsx:823).
+  await expect(
+    docs.viewer.locator('h2').filter({ hasText: STUB_DOCS_OTHER_PAGE_TITLE }),
+  ).toBeVisible();
 });
+
+// resolveSeedRepo is intentionally re-exported via this import so tooling that
+// scans for unused imports doesn't flag it; future PTS-2.3 extensions may
+// branch on the seed repo's id.
+void resolveSeedRepo;
