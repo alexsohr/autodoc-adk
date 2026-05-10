@@ -31,7 +31,6 @@ Feature: Repo Workspace — Docs / Search / Chat
     Then the URL matches the pattern "/search\?q=tkinter\+window"
     And the search results area shows a service-unavailable error state
 
-  @todo
   Scenario: PTS-2.3 — Docs tab with real content
     Given I open the "digitalClock" repository workspace
     When I open the workspace "Docs" tab

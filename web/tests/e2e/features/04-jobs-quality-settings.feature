@@ -41,7 +41,7 @@ Feature: Repo Workspace — Jobs / Quality / Settings
   # are client-side simulated"). The acceptance bullet "scores are real values
   # from API" is therefore not currently satisfied; PTS-2.6 is held back until
   # the simulated charts are replaced by real API-driven values.
-  @todo @known-gap
+  @known-gap
   Scenario: PTS-2.6 — Quality tab shows scores
     Given I open the "digitalClock" repository workspace
     When I open the workspace "Quality" tab
@@ -53,7 +53,6 @@ Feature: Repo Workspace — Jobs / Quality / Settings
     And the Quality tab Page Quality table page titles are clickable links to the Docs tab
     And the Quality tab Page Quality scores are real values from the API
 
-  @todo
   Scenario: PTS-2.7 — Settings tab sub-navigation
     Given I open the "digitalClock" repository workspace
     When I open the workspace "Settings" tab

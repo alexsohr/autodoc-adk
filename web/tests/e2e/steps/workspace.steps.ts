@@ -1,9 +1,8 @@
 import { expect } from '@playwright/test';
 import { Given, Then, When } from './bdd';
-import { WorkspacePage } from '../pages/WorkspacePage';
+import { WorkspacePage, type TabName } from '../pages/WorkspacePage';
 import { resolveSeedRepo } from '../support/seed-data';
 
-type TabName = 'Overview' | 'Docs' | 'Search' | 'Chat' | 'Jobs' | 'Quality' | 'Settings';
 type MetricCardName = 'Doc Pages' | 'Avg Quality' | 'Scopes' | 'Last Generated';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -81,61 +80,61 @@ Then('the workspace {string} tab is visible', async ({ page }, name: string) => 
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PTS-2.2 — Placeholder steps
-//
-// PTS-2.2 is tagged @todo and skipped at runtime by support/hooks.ts.
-// playwright-bdd codegen requires every step in every scenario to have a
-// definition, even when the scenario will be skipped — so each placeholder
-// below resolves immediately. They will be replaced with real implementations
-// in the per-scenario PR that removes the @todo tag.
-// See features/README.md § Authoring a new feature.
+// PTS-2.2 — Tab navigation preserves repo context
 // ─────────────────────────────────────────────────────────────────────────────
 
-When('I click the workspace {string} tab', async ({}, _name: string) => {
-  // @todo: implement when PTS-2.2 is wired up
-  await Promise.resolve();
+When('I click the workspace {string} tab', async ({ page }, name: string) => {
+  const ws = new WorkspacePage(page);
+  await ws.clickTab(name as TabName);
 });
 
 Then(
   'the URL path corresponds to the {string} workspace tab',
-  async ({}, _name: string) => {
-    // @todo: implement when PTS-2.2 is wired up
-    await Promise.resolve();
+  async ({ page }, name: string) => {
+    const ws = new WorkspacePage(page);
+    await expect(page).toHaveURL(ws.urlPattern(name as TabName));
   },
 );
 
 Then(
   'the workspace {string} tab is marked active',
-  async ({}, _name: string) => {
-    // @todo: implement when PTS-2.2 is wired up
-    await Promise.resolve();
+  async ({ page }, name: string) => {
+    const ws = new WorkspacePage(page);
+    // React Router NavLink sets aria-current="page" on the active link.
+    await expect(ws.tab(name as TabName)).toHaveAttribute('aria-current', 'page');
   },
 );
 
-Then('the {string} tab content is rendered', async ({}, _name: string) => {
-  // @todo: implement when PTS-2.2 is wired up
-  await Promise.resolve();
+Then('the {string} tab content is rendered', async ({ page }, name: string) => {
+  const ws = new WorkspacePage(page);
+  await expect(ws.tabContent(name as TabName)).toBeVisible();
 });
 
 Then(
   'the breadcrumb still shows the {string} repository name',
-  async ({}, _symbolic: string) => {
-    // @todo: implement when PTS-2.2 is wired up
-    await Promise.resolve();
+  async ({ page }, symbolic: string) => {
+    const seed = resolveSeedRepo(symbolic);
+    const ws = new WorkspacePage(page);
+    await expect(ws.breadcrumb).toContainText(seed.name);
   },
 );
 
-Then('the {string} button is still visible', async ({}, _label: string) => {
-  // @todo: implement when PTS-2.2 is wired up
-  await Promise.resolve();
+Then('the {string} button is still visible', async ({ page }, label: string) => {
+  if (label !== 'Run Full Generation') {
+    throw new Error(
+      `Step "the {string} button is still visible" only supports "Run Full Generation" today; got "${label}".`,
+    );
+  }
+  const ws = new WorkspacePage(page);
+  await expect(ws.runFullGenButton).toBeVisible();
 });
 
 Then(
   'the workspace header still shows the {string} repository name and status',
-  async ({}, _symbolic: string) => {
-    // @todo: implement when PTS-2.2 is wired up — assert WorkspacePage.header shows
-    //        REPOS[symbolic].name and a status badge (PO needs a `header` Locator).
-    await Promise.resolve();
-    void _symbolic;
+  async ({ page }, symbolic: string) => {
+    const seed = resolveSeedRepo(symbolic);
+    const ws = new WorkspacePage(page);
+    await expect(ws.header).toContainText(seed.name);
+    await expect(ws.headerStatusBadge).toBeVisible();
   },
 );

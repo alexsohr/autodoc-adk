@@ -31,7 +31,6 @@ Feature: Repo Workspace — Overview
     And the workspace "Quality" tab is visible
     And the workspace "Settings" tab is visible
 
-  @todo
   Scenario: PTS-2.2 — Tab navigation preserves repo context
     Given I open the "digitalClock" repository workspace
     When I click the workspace "Overview" tab

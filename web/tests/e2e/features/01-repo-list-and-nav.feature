@@ -24,7 +24,6 @@ Feature: Repository List & Global Navigation
     And the TopBar notifications bell is visible
     And the TopBar user avatar is visible
 
-  @todo
   Scenario: PTS-1.2 — End-to-end Add Repository flow
     Given I am on the AutoDoc dashboard home page
     When I open the Add Repository dialog
@@ -37,7 +36,7 @@ Feature: Repository List & Global Navigation
     Then the Remove button on every branch mapping row is enabled
 
   # @known-gap: 00-index.md § Known Gaps — Pending filter count mismatch (RepositoryResponse.status not classified consistently)
-  @todo @known-gap
+  @known-gap
   Scenario: PTS-1.3 — Filter and search interaction
     Given I am on the AutoDoc dashboard home page
     When I click the "Pending" filter tab
@@ -49,7 +48,6 @@ Feature: Repository List & Global Navigation
     When I clear the repository search field
     Then all repository cards matching the active filter are restored
 
-  @todo
   Scenario: PTS-1.4 — Navigation from card to workspace
     Given I am on the AutoDoc dashboard home page
     When I click the "digitalClock" repository card
@@ -60,7 +58,6 @@ Feature: Repository List & Global Navigation
     And the Overview tab metric cards, current job card, repository info, and recent activity panels are populated
     And the TopBar global search placeholder changes to "Search documentation..."
 
-  @todo
   Scenario: PTS-1.5 — Global search from home page
     Given I am on the AutoDoc dashboard home page
     When I type "clock" into the TopBar global search
@@ -69,7 +66,7 @@ Feature: Repository List & Global Navigation
     And the dropdown shows matching documentation entries or a "No results found" message
     And the search field still displays "clock"
 
-  @todo @as-developer
+  @as-developer
   Scenario: PTS-1.6 — Sidebar navigation from home
     Given I am on the AutoDoc dashboard home page
     When I click the sidebar "System Health" link

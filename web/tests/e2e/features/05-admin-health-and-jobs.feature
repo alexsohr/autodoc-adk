@@ -46,7 +46,7 @@ Feature: Admin — System Health & All Jobs
   # pagination, only first 20 jobs shown" (00-index.md:142). The pagination
   # step below documents the expected "Showing X-Y of Z + Previous/Next"
   # behavior; implementation will land alongside the pagination feature.
-  @todo @admin @known-gap
+  @admin @known-gap
   Scenario: PTS-3.2 — All Jobs full page with filtering
     When I open the All Jobs page
     Then the All Jobs heading is visible
@@ -71,7 +71,7 @@ Feature: Admin — System Health & All Jobs
     Then the All Jobs row detail panel shows Job ID, Commit, Mode, Updated, and Error message
     And the All Jobs pagination footer shows "Showing X-Y of Z" with Previous and Next buttons
 
-  @todo @admin @as-developer
+  @admin @as-developer
   Scenario: PTS-3.5 — Cross-admin navigation
     Given I am on the AutoDoc dashboard home page
     When I click the "System Health" sidebar link
